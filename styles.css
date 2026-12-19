@@ -316,3 +316,22 @@ body{
   body{background:radial-gradient(900px 500px at 50% 0%, var(--bg-2), transparent 65%), var(--bg)}
   .app{box-shadow:0 0 0 1px var(--line), 0 30px 80px rgba(0,0,0,.10);border-radius:0}
 }
+
+/* ---------- saved words ---------- */
+.word-actions{display:flex;align-items:center;gap:4px}
+#btnWordSave.on{color:var(--accent);background:var(--accent-soft)}
+.saved-list{display:flex;flex-direction:column;gap:10px;margin:4px 0 16px}
+.saved-empty{color:var(--muted);font-size:14px;text-align:center;padding:26px 10px;line-height:1.8}
+.saved-item{
+  display:flex;align-items:flex-start;gap:10px;
+  border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--bg);
+}
+.saved-main{flex:1;min-width:0;cursor:pointer}
+.saved-word{font-weight:700;font-size:16.5px;direction:ltr;text-align:left}
+.saved-meaning{font-size:14.5px;margin-top:2px}
+.saved-ex{font-size:12.5px;color:var(--muted);direction:ltr;text-align:left;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.saved-date{font-size:11px;color:var(--muted);margin-top:5px}
+.saved-del{
+  border:1px solid var(--line);background:var(--panel);color:#b91c1c;
+  width:34px;height:34px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:none;
+}
