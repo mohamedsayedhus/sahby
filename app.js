@@ -28,6 +28,16 @@ function loadJSON(name, fallback) {
     return fallback;
   }
 }
+function persistChat() {
+  const keep = messages.slice(-40).map((m) => {
+    const c = Object.assign({}, m);
+    delete c.audio;      // voice bytes live only for this session
+    delete c.audioUrl;
+    return c;
+  });
+  saveJSON(LS.chat, keep);
+}
+
 function saveJSON(name, value) {
   try {
     localStorage.setItem(name, JSON.stringify(value));
@@ -378,7 +388,7 @@ function messageEl(m) {
       btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 6c3.8 0 7.1 2.4 8.5 6-1.4 3.6-4.7 6-8.5 6S4.9 15.6 3.5 12C4.9 8.4 8.2 6 12 6Zm0 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/></svg><span>' + (m.open ? 'اقفل الترجمة' : 'الترجمة') + '</span>';
       btn.onclick = () => {
         m.open = !m.open;
-        saveJSON(LS.chat, messages);
+        persistChat();
         renderAll(false);
       };
       tools.appendChild(btn);
@@ -465,7 +475,7 @@ async function sendUserMessage(msg) {
   busy = true;
   setComposerBusy(true);
   messages.push(msg);
-  saveJSON(LS.chat, messages);
+  persistChat();
   renderAll();
 
   const typing = showTyping();
@@ -489,7 +499,7 @@ async function sendUserMessage(msg) {
 
     if (msg.kind === 'voice' && reply.transcript) {
       msg.transcript = reply.transcript;
-      saveJSON(LS.chat, messages);
+      persistChat();
     }
 
     const ai = {
@@ -502,7 +512,7 @@ async function sendUserMessage(msg) {
       ts: Date.now(),
     };
     messages.push(ai);
-    saveJSON(LS.chat, messages);
+    persistChat();
     renderAll();
     if (settings.tts && ai.text) speak(ai.text);
   } catch (e) {
@@ -537,7 +547,7 @@ function showApiError(e, msg) {
   retry.onclick = () => {
     wrap.remove();
     messages = messages.filter((m) => m.id !== msg.id);
-    saveJSON(LS.chat, messages);
+    persistChat();
     sendUserMessage(msg);
   };
   bubble.appendChild(document.createElement('br'));
@@ -875,7 +885,7 @@ bindSwitch('switchAutoTranslate', 'autoTranslate');
 $('btnClearChat').onclick = () => {
   if (!confirm('تمسح كل المحادثة؟')) return;
   messages = [];
-  saveJSON(LS.chat, messages);
+  persistChat();
   renderAll(false);
   closeSettings();
   toast('اتمسحت');
