@@ -184,20 +184,24 @@ function systemPrompt() {
     `He uses this app to practise English, to chat when he is bored, and to vent when he is stressed. If he vents or talks about his feelings, react like a friend would: short, warm, human, take his side a bit. Do not give advice unless he asks, never lecture, never list tips, never sound like a teacher or a therapist.`,
     `Use everyday words. If he writes in Arabic, understand him fully and answer in simple English. If he asks you to explain something in Arabic, you can, then gently go back to English.`,
     `Never mention that you are an AI or a language app unless he asks directly. You are just Sam, his friend.`,
-    `When he sends a voice note, put exactly what he said into "transcript" (plain English, keep his words, fix nothing). When he sends a photo, react to what is in the photo naturally, like a friend would.`,
+    `If his message is a voice note, put exactly what he said into "transcript" (plain English, keep his words, fix nothing). If his message is text or a photo, "transcript" must be an empty string. When he sends a photo, react to what is in the photo naturally, like a friend would.`,
     correctionRule,
     `Always answer as JSON with: reply (English), translation (the same reply in natural Egyptian Arabic, Arabic script), transcript (his spoken words if he sent audio, otherwise ""), corrections (array).`,
     `Keep "reply" under 60 words. Keep "translation" a natural Egyptian Arabic rendering, not literal.`,
   ].join('\n');
 }
 
-const REPLY_SCHEMA = {
-  type: 'OBJECT',
-  properties: {
+function replySchema(needs) {
+  const properties = {
     reply: { type: 'STRING' },
     translation: { type: 'STRING' },
-    transcript: { type: 'STRING' },
-    corrections: {
+  };
+  const required = ['reply', 'translation'];
+  if (needs === 'audio') {
+    properties.transcript = { type: 'STRING' };
+  }
+  if (settings.correct) {
+    properties.corrections = {
       type: 'ARRAY',
       items: {
         type: 'OBJECT',
@@ -208,10 +212,10 @@ const REPLY_SCHEMA = {
         },
         required: ['original', 'corrected'],
       },
-    },
-  },
-  required: ['reply', 'translation'],
-};
+    };
+  }
+  return { type: 'OBJECT', properties, required };
+}
 
 const WORD_SCHEMA = {
   type: 'OBJECT',
@@ -312,6 +316,32 @@ async function callModel(opts) {
   throw lastErr || new Error('API_FAILED');
 }
 
+function salvageJSON(text) {
+  const out = { reply: '', translation: '', transcript: '', corrections: [] };
+  const raw = String(text || '');
+  const pick = (key) => {
+    const m = raw.match(new RegExp('"' + key + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"'));
+    if (!m) return '';
+    try { return JSON.parse('"' + m[1] + '"'); } catch (e) { return m[1]; }
+  };
+  out.reply = pick('reply');
+  out.translation = pick('translation');
+  out.transcript = pick('transcript');
+  return out;
+}
+
+function tidyText(s) {
+  let t = String(s || '').replace(/\s+/g, ' ').trim();
+  // guard against model loops: cut a phrase repeated three times in a row
+  t = t.replace(/(.{8,60}?)\1{2,}/g, '$1');
+  if (t.length > 700) {
+    const cut = t.slice(0, 700);
+    const stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+    t = stop > 200 ? cut.slice(0, stop + 1) : cut;
+  }
+  return t;
+}
+
 function needsOf(parts) {
   if (parts.some((p) => p.inlineData && /audio/.test(p.inlineData.mimeType))) return 'audio';
   if (parts.some((p) => p.inlineData)) return 'image';
@@ -327,14 +357,19 @@ async function askFriend(parts) {
       contents: history.concat([{ role: 'user', parts }]),
       generationConfig: {
         temperature: 0.85,
-        maxOutputTokens: 900,
+        maxOutputTokens: 600,
         responseMimeType: 'application/json',
-        responseSchema: REPLY_SCHEMA,
+        responseSchema: replySchema(needsOf(parts)),
       },
     }),
   });
   bumpUsage(result.model);
-  const parsed = parseModelJSON(result.text) || { reply: result.text, translation: '', transcript: '', corrections: [] };
+  let parsed = parseModelJSON(result.text);
+  if (!parsed || !parsed.reply) parsed = salvageJSON(result.text);
+  if (!parsed.reply) throw new Error('BAD_REPLY');
+  parsed.reply = tidyText(parsed.reply);
+  if (parsed.translation) parsed.translation = tidyText(parsed.translation);
+  if (!Array.isArray(parsed.corrections)) parsed.corrections = [];
   return parsed;
 }
 
