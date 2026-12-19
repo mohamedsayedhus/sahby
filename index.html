@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>صاحبي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="صاحبي">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ===== Header ===== -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-right">
+      <div class="avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm-3.2 9.1a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Zm6.4 0a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z"/></svg>
+      </div>
+      <div class="who">
+        <div class="name" id="friendName">Sam</div>
+        <div class="status" id="friendStatus">صاحبك في الإنجليزي</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="btnSettings" aria-label="الإعدادات">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5Zm7.4-2.6.9.7a1 1 0 0 1 .2 1.2l-1.4 2.4a1 1 0 0 1-1.1.5l-1.1-.3a6.9 6.9 0 0 1-1.2.7l-.2 1.2a1 1 0 0 1-1 .8h-2.8a1 1 0 0 1-1-.8l-.2-1.2a6.9 6.9 0 0 1-1.2-.7l-1.1.3a1 1 0 0 1-1.1-.5L3.5 15a1 1 0 0 1 .2-1.2l.9-.7a6.6 6.6 0 0 1 0-1.4l-.9-.7a1 1 0 0 1-.2-1.2L4.9 7.4a1 1 0 0 1 1.1-.5l1.1.3a6.9 6.9 0 0 1 1.2-.7l.2-1.2a1 1 0 0 1 1-.8h2.8a1 1 0 0 1 1 .8l.2 1.2a6.9 6.9 0 0 1 1.2.7l1.1-.3a1 1 0 0 1 1.1.5l1.4 2.4a1 1 0 0 1-.2 1.2l-.9.7a6.6 6.6 0 0 1 0 1.4Z"/></svg>
+    </button>
+  </header>
+
+  <!-- ===== Chat ===== -->
+  <main class="chat" id="chat" aria-live="polite">
+    <div class="empty" id="emptyState">
+      <div class="empty-badge">👋</div>
+      <h1>إزيك يا محمد</h1>
+      <p>اتكلم معايا إنجليزي زي ما بتتكلم مع صاحبك. اكتب، ابعت فويس، أو صوّر حاجة.</p>
+      <div class="chips">
+        <button class="chip" data-starter="Hey Sam, I had a long day today.">I had a long day</button>
+        <button class="chip" data-starter="Can we talk about football?">Football talk</button>
+        <button class="chip" data-starter="I want to practice for a job interview in English.">Interview practice</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== Composer ===== -->
+  <div class="composer" id="composer">
+    <button class="round-btn ghost" id="btnPhoto" aria-label="ابعت صورة">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5.5A5.5 5.5 0 1 1 6.5 14 5.5 5.5 0 0 1 12 8.5Zm0 2A3.5 3.5 0 1 0 15.5 14 3.5 3.5 0 0 0 12 10.5Z"/></svg>
+    </button>
+    <div class="input-wrap">
+      <textarea id="input" rows="1" placeholder="اكتب بالإنجليزي..." enterkeyhint="send" autocomplete="off"></textarea>
+    </div>
+    <button class="round-btn ghost" id="btnMic" aria-label="ابعت فويس نوت">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 0 0-7 0v5.5A3.5 3.5 0 0 0 12 15Zm6-3.5a6 6 0 0 1-5 5.9V20h3v2H8v-2h3v-2.6a6 6 0 0 1-5-5.9h2a4 4 0 0 0 8 0Z"/></svg>
+    </button>
+    <button class="round-btn send" id="btnSend" aria-label="إرسال" disabled>
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>
+    </button>
+  </div>
+
+  <!-- ===== Recording overlay ===== -->
+  <div class="rec-overlay" id="recOverlay" hidden>
+    <div class="rec-card">
+      <div class="rec-dot"></div>
+      <div class="rec-time" id="recTime">0:00</div>
+      <div class="rec-hint">بتتكلم... دوس عشان تبعت</div>
+      <div class="rec-actions">
+        <button class="btn subtle" id="btnRecCancel">إلغاء</button>
+        <button class="btn primary" id="btnRecStop">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Photo preview ===== -->
+  <div class="rec-overlay" id="photoOverlay" hidden>
+    <div class="rec-card photo-card">
+      <img id="photoPreview" alt="الصورة اللي هتبعتها">
+      <input id="photoCaption" type="text" placeholder="اكتب تعليق (اختياري)">
+      <div class="rec-actions">
+        <button class="btn subtle" id="btnPhotoCancel">إلغاء</button>
+        <button class="btn primary" id="btnPhotoSend">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Word sheet ===== -->
+  <div class="sheet-backdrop" id="wordBackdrop" hidden></div>
+  <section class="sheet" id="wordSheet" hidden aria-modal="true" role="dialog">
+    <div class="sheet-grab"></div>
+    <div class="word-head">
+      <div>
+        <h2 id="wordTitle">—</h2>
+        <div class="word-ipa" id="wordIpa"></div>
+      </div>
+      <button class="icon-btn" id="btnWordSpeak" aria-label="اسمع النطق">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3 10v4h4l5 4V6L7 10H3Zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-8.8v2.1a6.5 6.5 0 0 1 0 13.4v2.1a8.6 8.6 0 0 0 0-17.6Z"/></svg>
+      </button>
+    </div>
+    <div class="word-body" id="wordBody">
+      <div class="word-loading">بيدور على المعنى...</div>
+    </div>
+    <button class="btn subtle full" id="btnWordClose">تمام</button>
+  </section>
+
+  <!-- ===== Settings ===== -->
+  <div class="sheet-backdrop" id="settingsBackdrop" hidden></div>
+  <section class="sheet settings" id="settingsSheet" hidden aria-modal="true" role="dialog">
+    <div class="sheet-grab"></div>
+    <h2 class="sheet-title">الإعدادات</h2>
+
+    <div class="field">
+      <label for="keyInput">مفتاح Gemini المجاني</label>
+      <div class="key-row">
+        <input id="keyInput" type="password" placeholder="AQ...." autocomplete="off" spellcheck="false" dir="ltr">
+        <button class="btn primary small" id="btnSaveKey">حفظ</button>
+      </div>
+      <div class="help" id="keyHelp">المفتاح بيتحفظ على الموبايل بس، مش بيتبعت لحد.</div>
+      <button class="link" id="btnTestKey">اختبر المفتاح</button>
+    </div>
+
+    <div class="field">
+      <label>المساعد</label>
+      <div class="switch-row">
+        <div>
+          <div class="switch-title">تصحيح لطيف</div>
+          <div class="switch-sub">تصحيح واحد بس لو فيه غلطة واضحة</div>
+        </div>
+        <button class="switch" id="switchCorrect" role="switch" aria-checked="true"></button>
+      </div>
+      <div class="switch-row">
+        <div>
+          <div class="switch-title">اسمع الردود لوحدها</div>
+          <div class="switch-sub">بينطق رد المساعد بالإنجليزي</div>
+        </div>
+        <button class="switch" id="switchTts" role="switch" aria-checked="false"></button>
+      </div>
+      <div class="switch-row">
+        <div>
+          <div class="switch-title">ترجمة ظاهرة تلقائي</div>
+          <div class="switch-sub">بتفتح الترجمة تحت كل رد</div>
+        </div>
+        <button class="switch" id="switchAutoTranslate" role="switch" aria-checked="false"></button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>الاستخدام النهاردة</label>
+      <div class="usage" id="usageLine">0 رسالة</div>
+      <div class="help">النسخة المجانية بتسمح بحوالي ٥٠٠ رسالة في اليوم، وبترجع تتصفر الساعة ١٠ صباحاً بتوقيت مصر.</div>
+    </div>
+
+    <div class="field">
+      <button class="btn subtle full" id="btnClearChat">امسح المحادثة</button>
+      <div class="help">ده بيمسح الرسائل من الموبايل بس.</div>
+    </div>
+
+    <button class="btn primary full" id="btnCloseSettings">تمام</button>
+    <div class="foot">صاحبي · بيشتغل بمفتاح Gemini المجاني بتاعك</div>
+  </section>
+
+  <!-- ===== Setup (no key) ===== -->
+  <div class="setup" id="setup" hidden>
+    <div class="setup-card">
+      <div class="setup-badge">2 دقيقة · مجاني</div>
+      <h1>خلّينا نجهّز صاحبك</h1>
+      <p>الشات محتاج مفتاح مجاني من جوجل. بيتعمل مرة واحدة وبيفضل على الموبايل.</p>
+      <ol class="steps">
+        <li>افتح <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> من المتصفح.</li>
+        <li>سجّل دخول بحساب جوجل بتاعك، واقبل الشروط.</li>
+        <li>دوس <b>Create API key</b> وانسخ المفتاح (بيبدأ بـ <span dir="ltr">AQ.</span>).</li>
+        <li>ارجع هنا، الصقه في الخانة اللي تحت، ودوس حفظ.</li>
+      </ol>
+      <div class="key-row">
+        <input id="setupKey" type="password" placeholder="الصق المفتاح هنا" autocomplete="off" spellcheck="false" dir="ltr">
+        <button class="btn primary small" id="btnSetupSave">حفظ</button>
+      </div>
+      <div class="setup-note" id="setupNote">المفتاح بيتحفظ في المتصفح بس، وعمره ما بيتبعت لأي حد تاني.</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
