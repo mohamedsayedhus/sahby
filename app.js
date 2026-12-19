@@ -57,7 +57,7 @@ function saveJSON(name, value) {
 let settings = Object.assign({}, DEFAULT_SETTINGS, loadJSON(LS.settings, {}));
 let messages = loadJSON(LS.chat, []);
 let wordCache = loadJSON(LS.words, {});
-let usage = loadJSON(LS.usage, { date: '', count: 0 });
+let usage = loadJSON(LS.usage, { date: '', byModel: {}, exhausted: [] });
 let busy = false;
 let recState = null;
 let pendingPhoto = null;
@@ -70,18 +70,31 @@ function todayKey() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-function bumpUsage() {
+function usageToday() {
   const t = todayKey();
-  if (usage.date !== t) usage = { date: t, count: 0 };
-  usage.count += 1;
+  if (usage.date !== t) usage = { date: t, byModel: {}, exhausted: [] };
+  if (!usage.byModel) usage.byModel = {};
+  if (!usage.exhausted) usage.exhausted = [];
+  return usage;
+}
+function bumpUsage(model) {
+  const u = usageToday();
+  u.byModel[model] = (u.byModel[model] || 0) + 1;
   saveJSON(LS.usage, usage);
   updateUsageLine();
 }
+function remainingTotal() {
+  const u = usageToday();
+  let total = 0;
+  for (const m of MODEL_CHAIN) {
+    if (u.exhausted.indexOf(m.id) >= 0) continue;
+    total += Math.max(0, m.cap - (u.byModel[m.id] || 0));
+  }
+  return total;
+}
 function updateUsageLine() {
-  const t = todayKey();
-  const n = usage.date === t ? usage.count : 0;
   const el = $('usageLine');
-  if (el) el.textContent = `${n} رسالة النهاردة`;
+  if (el) el.textContent = 'فاضل لك حوالي ' + remainingTotal().toLocaleString('ar-EG') + ' رسالة النهاردة';
 }
 function toast(msg, bad) {
   const el = $('toast');
@@ -133,7 +146,22 @@ function speak(text) {
 
 /* ============================ API ============================ */
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
-const FALLBACK_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.6-flash'];
+const MODEL_CHAIN = [
+  { id: 'gemini-3.5-flash-lite', cap: 500, image: true, audio: true },
+  { id: 'gemini-3.1-flash-lite', cap: 500, image: true, audio: true },
+  { id: 'gemma-4-26b-a4b-it', cap: 14400, image: false, audio: false },
+  { id: 'gemma-4-31b-it', cap: 14400, image: false, audio: false },
+];
+
+function chainFor(needs) {
+  const list = MODEL_CHAIN.filter((m) => (needs === 'audio' ? m.audio : needs === 'image' ? m.image : true));
+  const idx = list.findIndex((m) => m.id === settings.model);
+  if (idx > 0) {
+    const pref = list.splice(idx, 1)[0];
+    list.unshift(pref);
+  }
+  return list;
+}
 
 function systemPrompt() {
   const correctionRule = settings.correct
@@ -207,21 +235,24 @@ function apiError(res, body) {
   e.daily = daily;
   e.perMinute = perMinute;
   e.retry = (details.match(/"retryDelay"\s*:\s*"(\d+)s"/) || [])[1];
+  if (!e.daily && e.retry && Number(e.retry) > 600) e.daily = true;
   return e;
 }
 
 async function callModel(opts) {
   if (!settings.key) { const e = new Error('NO_KEY'); e.noKey = true; throw e; }
-  const models = [settings.model, ...FALLBACK_MODELS.filter((m) => m !== settings.model)];
+  const needs = opts.needs || 'text';
+  const chain = chainFor(needs);
   let lastErr = null;
 
-  for (let i = 0; i < models.length; i++) {
-    const model = models[i];
+  for (const m of chain) {
+    const u = usageToday();
+    if (u.exhausted.indexOf(m.id) >= 0) continue;
     for (let attempt = 0; attempt < 2; attempt++) {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 90000);
       try {
-        const res = await fetch(API_BASE + model + ':generateContent', {
+        const res = await fetch(API_BASE + m.id + ':generateContent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.key },
           body: JSON.stringify(opts.buildBody()),
@@ -231,23 +262,36 @@ async function callModel(opts) {
         const data = await res.json().catch(() => null);
         if (!res.ok) {
           const err = apiError(res, data);
-          if (err.status === 400 || err.status === 403) { err.fatal = true; throw err; }
+          const msg = String(err.message || '').toLowerCase();
+          const modality = msg.indexOf('modality') >= 0 || msg.indexOf('not enabled') >= 0;
+          if (err.status === 400 || err.status === 403) {
+            if (modality) { lastErr = err; break; }   // this model cannot take that input: next model
+            err.fatal = true;
+            throw err;
+          }
           if (err.status === 429) {
             lastErr = err;
-            if (err.perMinute && attempt === 0) { await new Promise((r) => setTimeout(r, 2200)); continue; }
-            break; // daily quota on this model: move to the next model
+            if (err.daily) { usageToday().exhausted.push(m.id); saveJSON(LS.usage, usage); updateUsageLine(); break; }
+            if (attempt === 0) { await new Promise((r) => setTimeout(r, 2200)); continue; }
+            break;
           }
-          if (res.status >= 500 && attempt === 0) { await new Promise((r) => setTimeout(r, 1500)); continue; }
-          throw err;
+          if (res.status >= 500) { lastErr = err; if (attempt === 0) { await new Promise((r) => setTimeout(r, 1200)); continue; } break; }
+          lastErr = err;
+          break;
         }
         const cand = (data.candidates || [])[0] || {};
         const parts = (cand.content && cand.content.parts) || [];
         const text = parts.map((p) => p.text || '').join('');
-        return { text, model, raw: data };
+        if (!text) { lastErr = new Error('EMPTY'); break; }
+        return { text, model: m.id, raw: data };
       } catch (e) {
         clearTimeout(timer);
         if (e && e.fatal) throw e;
-        if (e && (e.status === 429)) { lastErr = e; break; }
+        if (e && e.status === 429) {
+          lastErr = e;
+          if (e.daily) { usageToday().exhausted.push(m.id); saveJSON(LS.usage, usage); updateUsageLine(); }
+          break;
+        }
         if (attempt === 0) { await new Promise((r) => setTimeout(r, 1200)); continue; }
         lastErr = e;
         break;
@@ -257,9 +301,16 @@ async function callModel(opts) {
   throw lastErr || new Error('API_FAILED');
 }
 
+function needsOf(parts) {
+  if (parts.some((p) => p.inlineData && /audio/.test(p.inlineData.mimeType))) return 'audio';
+  if (parts.some((p) => p.inlineData)) return 'image';
+  return 'text';
+}
+
 async function askFriend(parts) {
   const history = buildHistory();
   const result = await callModel({
+    needs: needsOf(parts),
     buildBody: () => ({
       systemInstruction: { parts: [{ text: systemPrompt() }] },
       contents: history.concat([{ role: 'user', parts }]),
@@ -271,7 +322,7 @@ async function askFriend(parts) {
       },
     }),
   });
-  bumpUsage();
+  bumpUsage(result.model);
   const parsed = parseModelJSON(result.text) || { reply: result.text, translation: '', transcript: '', corrections: [] };
   return parsed;
 }
@@ -315,7 +366,7 @@ async function lookupWord(word, sentence) {
       },
     }),
   });
-  bumpUsage();
+  bumpUsage(result.model);
   const parsed = parseModelJSON(result.text);
   if (!parsed) throw new Error('BAD_WORD');
   wordCache[key] = parsed;
