@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="صاحبي">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 
@@ -29,6 +29,9 @@
         <div class="status" id="friendStatus">صاحبك في الإنجليزي</div>
       </div>
     </div>
+    <button class="icon-btn" id="btnSaved" aria-label="كلماتي">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M6 2h12a1 1 0 0 1 1 1v19l-7-4.2L5 22V3a1 1 0 0 1 1-1Z"/></svg>
+    </button>
     <button class="icon-btn" id="btnSettings" aria-label="الإعدادات">
       <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5Zm7.4-2.6.9.7a1 1 0 0 1 .2 1.2l-1.4 2.4a1 1 0 0 1-1.1.5l-1.1-.3a6.9 6.9 0 0 1-1.2.7l-.2 1.2a1 1 0 0 1-1 .8h-2.8a1 1 0 0 1-1-.8l-.2-1.2a6.9 6.9 0 0 1-1.2-.7l-1.1.3a1 1 0 0 1-1.1-.5L3.5 15a1 1 0 0 1 .2-1.2l.9-.7a6.6 6.6 0 0 1 0-1.4l-.9-.7a1 1 0 0 1-.2-1.2L4.9 7.4a1 1 0 0 1 1.1-.5l1.1.3a6.9 6.9 0 0 1 1.2-.7l.2-1.2a1 1 0 0 1 1-.8h2.8a1 1 0 0 1 1 .8l.2 1.2a6.9 6.9 0 0 1 1.2.7l1.1-.3a1 1 0 0 1 1.1.5l1.4 2.4a1 1 0 0 1-.2 1.2l-.9.7a6.6 6.6 0 0 1 0 1.4Z"/></svg>
     </button>
@@ -98,14 +101,28 @@
         <h2 id="wordTitle">—</h2>
         <div class="word-ipa" id="wordIpa"></div>
       </div>
-      <button class="icon-btn" id="btnWordSpeak" aria-label="اسمع النطق">
-        <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3 10v4h4l5 4V6L7 10H3Zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-8.8v2.1a6.5 6.5 0 0 1 0 13.4v2.1a8.6 8.6 0 0 0 0-17.6Z"/></svg>
-      </button>
+      <div class="word-actions">
+        <button class="icon-btn" id="btnWordSpeak" aria-label="اسمع النطق">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3 10v4h4l5 4V6L7 10H3Zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-8.8v2.1a6.5 6.5 0 0 1 0 13.4v2.1a8.6 8.6 0 0 0 0-17.6Z"/></svg>
+        </button>
+        <button class="icon-btn" id="btnWordSave" aria-label="احفظ الكلمة">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M6 2h12a1 1 0 0 1 1 1v19l-7-4.2L5 22V3a1 1 0 0 1 1-1Zm1 2v14.6l5-3 5 3V4H7Z"/></svg>
+        </button>
+      </div>
     </div>
     <div class="word-body" id="wordBody">
       <div class="word-loading">بيدور على المعنى...</div>
     </div>
     <button class="btn subtle full" id="btnWordClose">تمام</button>
+  </section>
+
+  <!-- ===== Saved words ===== -->
+  <div class="sheet-backdrop" id="savedBackdrop" hidden></div>
+  <section class="sheet" id="savedSheet" hidden aria-modal="true" role="dialog">
+    <div class="sheet-grab"></div>
+    <h2 class="sheet-title" id="savedTitle">كلماتي</h2>
+    <div id="savedList" class="saved-list"></div>
+    <button class="btn primary full" id="btnCloseSaved">تمام</button>
   </section>
 
   <!-- ===== Settings ===== -->
@@ -122,6 +139,15 @@
       </div>
       <div class="help" id="keyHelp">المفتاح بيتحفظ على الموبايل بس، مش بيتبعت لحد.</div>
       <button class="link" id="btnTestKey">اختبر المفتاح</button>
+    </div>
+
+    <div class="field">
+      <label for="nameInput">اسم صاحبك</label>
+      <div class="key-row">
+        <input id="nameInput" type="text" placeholder="Sam" maxlength="20" autocomplete="off" spellcheck="false" dir="ltr">
+        <button class="btn primary small" id="btnSaveName">حفظ</button>
+      </div>
+      <div class="help">الاسم ده بيظهر في الشات وفوق، وصاحبك بيرد عليك بيه.</div>
     </div>
 
     <div class="field">
@@ -187,6 +213,6 @@
   <div class="toast" id="toast" hidden></div>
 </div>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
