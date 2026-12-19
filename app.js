@@ -7,6 +7,7 @@ const LS = {
   chat: 'sahby.chat.v1',
   words: 'sahby.words.v1',
   usage: 'sahby.usage.v1',
+  saved: 'sahby.saved.v1',
 };
 
 const DEFAULT_SETTINGS = {
@@ -57,6 +58,8 @@ function saveJSON(name, value) {
 let settings = Object.assign({}, DEFAULT_SETTINGS, loadJSON(LS.settings, {}));
 let messages = loadJSON(LS.chat, []);
 let wordCache = loadJSON(LS.words, {});
+let savedWords = loadJSON(LS.saved, {});
+let currentWord = null;
 let usage = loadJSON(LS.usage, { date: '', byModel: {}, exhausted: [] });
 let busy = false;
 let recState = null;
@@ -96,6 +99,14 @@ function updateUsageLine() {
   const el = $('usageLine');
   if (el) el.textContent = 'فاضل لك حوالي ' + remainingTotal().toLocaleString('ar-EG') + ' رسالة النهاردة';
 }
+function applyName() {
+  const n = String(settings.name || 'Sam').trim() || 'Sam';
+  $('friendName').textContent = n;
+  document.title = n + ' · صاحبي';
+  const ni = $('nameInput');
+  if (ni && document.activeElement !== ni) ni.value = n;
+}
+
 function toast(msg, bad) {
   const el = $('toast');
   el.textContent = msg;
@@ -821,6 +832,9 @@ function shrinkImage(file, max) {
 let wordReqId = 0;
 async function openWord(word, sentence, span) {
   const sheet = $('wordSheet');
+  currentWord = { word, sentence, info: null };
+  $('btnWordSave').classList.remove('on');
+  $('btnWordSave').setAttribute('aria-label', 'احفظ الكلمة');
   $('wordTitle').textContent = word;
   $('wordIpa').textContent = '';
   $('wordBody').innerHTML = '<div class="word-loading">بيدور على المعنى...</div>';
@@ -830,6 +844,7 @@ async function openWord(word, sentence, span) {
   try {
     const info = await lookupWord(word, sentence);
     if (reqId !== wordReqId) return;
+    if (currentWord) currentWord.info = info;
     renderWord(info);
   } catch (e) {
     if (reqId !== wordReqId) return;
@@ -861,7 +876,34 @@ function renderWord(info) {
     body.appendChild(ex);
   }
   $('btnWordSpeak').onclick = () => speak($('wordTitle').textContent);
+  updateWordSaveBtn();
 }
+
+function isSaved(word) {
+  return !!savedWords[String(word || '').toLowerCase()];
+}
+function updateWordSaveBtn() {
+  const btn = $('btnWordSave');
+  const saved = currentWord && isSaved(currentWord.word);
+  btn.classList.toggle('on', !!saved);
+  btn.setAttribute('aria-label', saved ? 'الكلمة محفوظة' : 'احفظ الكلمة');
+}
+
+$('btnWordSave').onclick = () => {
+  if (!currentWord || !currentWord.info) return;
+  const key = currentWord.word.toLowerCase();
+  if (savedWords[key]) {
+    delete savedWords[key];
+    saveJSON(LS.saved, savedWords);
+    updateWordSaveBtn();
+    toast('اتشالت من كلماتي');
+    return;
+  }
+  savedWords[key] = Object.assign({ word: currentWord.word, ts: Date.now() }, currentWord.info);
+  saveJSON(LS.saved, savedWords);
+  updateWordSaveBtn();
+  toast('اتحفظت في كلماتي ✓');
+};
 function closeWord() {
   wordReqId++;
   $('wordSheet').hidden = true;
@@ -870,9 +912,89 @@ function closeWord() {
 $('btnWordClose').onclick = closeWord;
 $('wordBackdrop').onclick = closeWord;
 
+
+/* ---------- saved words screen ---------- */
+function savedCount() { return Object.keys(savedWords).length; }
+
+function openSaved() {
+  closeWord();
+  renderSavedList();
+  $('savedBackdrop').hidden = false;
+  $('savedSheet').hidden = false;
+}
+function closeSaved() {
+  $('savedBackdrop').hidden = true;
+  $('savedSheet').hidden = true;
+}
+
+function renderSavedList() {
+  const list = $('savedList');
+  const items = Object.keys(savedWords).map((k) => savedWords[k]).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  $('savedTitle').textContent = 'كلماتي (' + items.length + ')';
+  list.innerHTML = '';
+  if (!items.length) {
+    const empty = document.createElement('div');
+    empty.className = 'saved-empty';
+    empty.textContent = 'لسه مفيش كلمات محفوظة. دوس على أي كلمة في رد صاحبك، وبعدين على علامة الحفظ فوق.';
+    list.appendChild(empty);
+    return;
+  }
+  for (const it of items) {
+    const row = document.createElement('div');
+    row.className = 'saved-item';
+
+    const main = document.createElement('div');
+    main.className = 'saved-main';
+    const w = document.createElement('div');
+    w.className = 'saved-word';
+    w.textContent = it.word;
+    main.appendChild(w);
+    const m = document.createElement('div');
+    m.className = 'saved-meaning';
+    m.textContent = it.meaning_ar || '';
+    main.appendChild(m);
+    if (it.example_en) {
+      const ex = document.createElement('div');
+      ex.className = 'saved-ex';
+      ex.textContent = it.example_en;
+      main.appendChild(ex);
+    }
+    const d = document.createElement('div');
+    d.className = 'saved-date';
+    try {
+      d.textContent = new Date(it.ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+    } catch (e) { d.textContent = ''; }
+    main.appendChild(d);
+    main.onclick = () => {
+      closeSaved();
+      openWord(it.word, it.example_en || '');
+    };
+    row.appendChild(main);
+
+    const del = document.createElement('button');
+    del.className = 'saved-del';
+    del.setAttribute('aria-label', 'امسح ' + it.word);
+    del.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm4 2v8h2v-8h-2Zm4 0v8h2v-8h-2Z"/></svg>';
+    del.onclick = (ev) => {
+      ev.stopPropagation();
+      delete savedWords[it.word.toLowerCase()];
+      saveJSON(LS.saved, savedWords);
+      renderSavedList();
+      toast('اتشالت');
+    };
+    row.appendChild(del);
+    list.appendChild(row);
+  }
+}
+
+$('btnSaved').onclick = openSaved;
+$('btnCloseSaved').onclick = closeSaved;
+$('savedBackdrop').onclick = closeSaved;
+
 /* ============================ settings ============================ */
 function openSettings() {
   $('keyInput').value = settings.key;
+  $('nameInput').value = settings.name || 'Sam';
   $('switchCorrect').setAttribute('aria-checked', String(!!settings.correct));
   $('switchTts').setAttribute('aria-checked', String(!!settings.tts));
   $('switchAutoTranslate').setAttribute('aria-checked', String(!!settings.autoTranslate));
@@ -885,6 +1007,15 @@ function closeSettings() {
   $('settingsSheet').hidden = true;
 }
 $('btnSettings').onclick = openSettings;
+$('btnSaveName').onclick = () => {
+  const v = $('nameInput').value.trim();
+  if (!v) { toast('اكتب اسم الأول.'); return; }
+  settings.name = v.slice(0, 20);
+  saveJSON(LS.settings, settings);
+  applyName();
+  toast('تمام، اسمه ' + settings.name);
+};
+$('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('btnSaveName').click(); } });
 $('btnCloseSettings').onclick = closeSettings;
 $('settingsBackdrop').onclick = closeSettings;
 
@@ -976,7 +1107,7 @@ $('btnSetupSave').onclick = async () => {
 
 /* ============================ init ============================ */
 function init() {
-  $('friendName').textContent = settings.name || 'Sam';
+  applyName();
   updateUsageLine();
   renderAll(false);
   if (!settings.key) showSetup();
