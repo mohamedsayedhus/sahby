@@ -598,6 +598,7 @@ document.querySelectorAll('.chip').forEach((chip) => {
 /* ============================ voice ============================ */
 $('btnMic').onclick = async () => {
   if (recState) return;
+  closeWord();
   if (!settings.key) { showSetup(); return; }
   let stream;
   try {
@@ -722,6 +723,7 @@ $('btnPhoto').onclick = () => {
 photoInput.onchange = async () => {
   const file = photoInput.files && photoInput.files[0];
   if (!file) return;
+  closeWord();
   try {
     const dataUrl = await shrinkImage(file, 1100);
     pendingPhoto = dataUrl;
