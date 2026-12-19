@@ -135,11 +135,12 @@ body{
 .w:active,.w.open{background:var(--accent-soft);color:var(--accent)}
 
 /* actions under AI bubble */
-.msg-tools{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.msg-tools{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 .tool-btn{
   border:1px solid var(--line);background:var(--panel);color:var(--muted);
-  font-size:12.5px;padding:5px 10px;border-radius:999px;cursor:pointer;
-  display:inline-flex;align-items:center;gap:5px;font-family:inherit;
+  font-size:13px;padding:8px 13px;border-radius:999px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;font-family:inherit;
+  min-height:36px;
 }
 .tool-btn.active{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line));background:var(--accent-soft)}
 .translation{
